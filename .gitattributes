@@ -1,0 +1,5 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Shell scripts run on Linux (deploy/oracle), so they always keep LF line endings
+*.sh text eol=lf

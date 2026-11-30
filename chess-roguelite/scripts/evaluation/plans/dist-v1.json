@@ -1,0 +1,13 @@
+{
+  "description": "Supervised distillation (docs/ai.md): networks fine-tuned from champion-0003 on 600-node alpha-beta teacher games, each searched with ISMCTS 128 (belief none), against champion-0003 with the same search and against the heuristic, on held-out paired seeds (dist-v1), 200-turn cap, no exploration noise. $champion is az-v1 champion-0003 (models/az-v1-champion-0003.wcnet).",
+  "pairs": 50,
+  "seed": "dist-v1",
+  "maxTurns": 200,
+  "matches": [
+    { "id": "distilled-vs-champion", "label": "Distilled (value weight 1) vs champion-0003, both ISMCTS 128", "short": "Distilled vs champion", "focal": "mcts:sims=128,worlds=8,belief=none", "focalNetwork": "training-runs/distill/distilled-ab600.wcnet", "opponent": "mcts:sims=128,worlds=8,belief=none", "opponentNetwork": "$champion" },
+    { "id": "distilled-vs-heuristic", "label": "Distilled (value weight 1) ISMCTS 128 vs heuristic", "short": "Distilled vs heuristic", "focal": "mcts:sims=128,worlds=8,belief=none", "focalNetwork": "training-runs/distill/distilled-ab600.wcnet", "opponent": "heuristic" },
+    { "id": "distilled-v01-vs-champion", "label": "Distilled (value weight 0.1) vs champion-0003, both ISMCTS 128", "short": "Distilled 0.1 vs champion", "focal": "mcts:sims=128,worlds=8,belief=none", "focalNetwork": "training-runs/distill/distilled-ab600-v01.wcnet", "opponent": "mcts:sims=128,worlds=8,belief=none", "opponentNetwork": "$champion" },
+    { "id": "distilled-v01-vs-heuristic", "label": "Distilled (value weight 0.1) ISMCTS 128 vs heuristic", "short": "Distilled 0.1 vs heuristic", "focal": "mcts:sims=128,worlds=8,belief=none", "focalNetwork": "training-runs/distill/distilled-ab600-v01.wcnet", "opponent": "heuristic" },
+    { "id": "champion-vs-heuristic", "seed": "distilled-vs-heuristic", "label": "Champion-0003 ISMCTS 128 vs heuristic (on the distilled-vs-heuristic seeds)", "short": "Champion vs heuristic", "focal": "mcts:sims=128,worlds=8,belief=none", "focalNetwork": "$champion", "opponent": "heuristic" }
+  ]
+}

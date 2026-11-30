@@ -1,0 +1,52 @@
+{
+  "name": "chess-roguelite",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test \"tests/**/*.test.mjs\"",
+    "typecheck": "tsc -b --pretty false",
+    "ai:arena": "node --experimental-strip-types scripts/evaluation/arena.mjs",
+    "ai:loop": "node scripts/training/python.mjs loop",
+    "ai:selfplay": "node --experimental-strip-types scripts/training/selfplay.mjs",
+    "ai:gate": "node --experimental-strip-types scripts/training/gate.mjs",
+    "ai:evaluate": "node --experimental-strip-types scripts/evaluation/evaluate.mjs",
+    "ai:experiments": "node --experimental-strip-types scripts/evaluation/experiments.mjs",
+    "ai:dashboard": "node --experimental-strip-types scripts/reports/dashboard.mjs",
+    "ai:prior": "node --experimental-strip-types scripts/training/belief-prior.mjs",
+    "ai:teacher": "node --experimental-strip-types scripts/training/teacher.mjs",
+    "ai:tactics": "node --experimental-strip-types scripts/evaluation/tactics.mjs",
+    "ai:fixtures": "node --experimental-strip-types scripts/training/make-fixtures.mjs && node scripts/training/python.mjs fixtures --output ../tests/fixtures",
+    "test:python": "node scripts/training/python.mjs test",
+    "benchmark": "node --experimental-strip-types scripts/benchmarks/engine.mjs",
+    "online": "npm run build && npm start",
+    "start": "node --experimental-strip-types server/online-server.mjs"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "react": "^19.3.1",
+    "react-chessboard": "^5.12.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "eslint": "^10.14.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "globals": "^17.13.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vite": "^8.3.6"
+  }
+}

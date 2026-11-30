@@ -1,0 +1,27 @@
+# The CHESS game server behind Caddy (HTTPS with automatic Let's Encrypt certificates).
+# Used on the Oracle Cloud VM by deploy.ps1.
+# DOMAIN comes from .env next to this file, e.g. DOMAIN=129-146-12-34.sslip.io
+services:
+  app:
+    build: ../..                  # the project root (uses the Dockerfile there)
+    image: chess
+    restart: unless-stopped
+    environment:
+      PUBLIC_URL: https://${DOMAIN:?set DOMAIN in deploy/oracle/.env}
+      TRUST_PROXY: "1"            # Caddy is the one proxy in front of the app
+    expose: ["8787"]              # reachable only by Caddy, not from the internet
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${STATISTICS_DIR:-/home/ubuntu/statistics}:/srv/statistics:ro # published statistics
+      - caddy_data:/data          # certificates survive restarts and redeploys
+      - caddy_config:/config
+volumes:
+  caddy_data:
+  caddy_config:

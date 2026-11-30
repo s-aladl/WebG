@@ -1,0 +1,20 @@
+# Tested on Windows 11, Python 3.14.4 (CPU). Install with the official CPU wheel index:
+# python -m pip install -r training/requirements-cpu.lock.txt --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+filelock==4.3.2
+flatbuffers==25.12.19
+fsspec==2026.9.0
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+ml_dtypes==0.7.0
+mpmath==1.3.0
+networkx==3.7
+numpy==2.5.4
+onnx==1.23.2
+onnxruntime==1.32.0
+packaging==26.4
+protobuf==7.36.2
+psutil==7.2.2
+setuptools==84.2.1
+sympy==1.14.0
+torch==2.15.0+cpu
+typing_extensions==4.16.0

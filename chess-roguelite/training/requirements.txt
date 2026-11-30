@@ -1,0 +1,7 @@
+# Training-only dependencies (never needed by the game, browser or server).
+numpy>=2.3,<3
+torch>=2.9,<3
+psutil>=6
+# Optional: ONNX export and the inference benchmark (alphazero.bench_inference).
+onnx>=1.17
+onnxruntime>=1.20

@@ -1,0 +1,15 @@
+node_modules
+dist
+training-runs
+training
+.venv
+tests
+docs
+*.log
+.git
+.vscode
+.idea
+Dockerfile
+.dockerignore
+deploy
+models

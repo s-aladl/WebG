@@ -1,0 +1,14 @@
+# Separate project kept beside the game but outside this repository.
+statistics-server/
+
+# Editor settings
+.vscode/
+
+# Secrets: environment files (e.g. chess-roguelite/deploy/oracle/.env) and keys.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+id_ed25519*

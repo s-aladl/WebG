@@ -1,0 +1,25 @@
+{
+  "description": "Controlled comparisons on the same held-out paired seeds (exp-v1), 200-turn cap, colours balanced, no exploration noise. MCTS agents use 128 simulations and 8 sampled worlds; PIMC spends the same 128 simulations split over its 8 worlds. $original is the original PPO network (467,714 parameters); $champion is the final self-play champion.",
+  "pairs": 50,
+  "seed": "exp-v1",
+  "maxTurns": 200,
+  "matches": [
+    {"id": "A-vs-heuristic", "label": "A: original network, no search", "focal": "net", "focalNetwork": "$original", "opponent": "heuristic"},
+    {"id": "A-vs-alpha-beta", "label": "A: original network, no search", "focal": "net", "focalNetwork": "$original", "opponent": "search:nodes=600"},
+    {"id": "B-vs-heuristic", "label": "B: original network + determinized MCTS (PIMC)", "focal": "mcts:sims=128,worlds=8,belief=full,mode=pimc", "focalNetwork": "$original", "opponent": "heuristic"},
+    {"id": "B-vs-alpha-beta", "label": "B: original network + determinized MCTS (PIMC)", "focal": "mcts:sims=128,worlds=8,belief=full,mode=pimc", "focalNetwork": "$original", "opponent": "search:nodes=600"},
+    {"id": "C0-vs-heuristic", "label": "C0: original network + ISMCTS (no RL)", "focal": "mcts:sims=128,worlds=8,belief=full", "focalNetwork": "$original", "opponent": "heuristic"},
+    {"id": "C0-vs-alpha-beta", "label": "C0: original network + ISMCTS (no RL)", "focal": "mcts:sims=128,worlds=8,belief=full", "focalNetwork": "$original", "opponent": "search:nodes=600"},
+    {"id": "C-vs-heuristic", "label": "C: self-play champion + ISMCTS", "focal": "mcts:sims=128,worlds=8,belief=full", "focalNetwork": "$champion", "opponent": "heuristic"},
+    {"id": "C-vs-alpha-beta", "label": "C: self-play champion + ISMCTS", "focal": "mcts:sims=128,worlds=8,belief=full", "focalNetwork": "$champion", "opponent": "search:nodes=600"},
+    {"id": "A2-vs-alpha-beta", "label": "Ablation: champion network, no search", "focal": "net", "focalNetwork": "$champion", "opponent": "search:nodes=600"},
+    {"id": "B2-vs-alpha-beta", "label": "Ablation: champion network + PIMC", "focal": "mcts:sims=128,worlds=8,belief=full,mode=pimc", "focalNetwork": "$champion", "opponent": "search:nodes=600"},
+    {"id": "C-vs-C0", "label": "RL effect under ISMCTS: champion vs original network", "focal": "mcts:sims=128,worlds=8,belief=full", "focalNetwork": "$champion", "opponent": "mcts:sims=128,worlds=8,belief=full", "opponentNetwork": "$original", "short": "RL: champion vs original network"},
+    {"id": "C-vs-B2", "label": "ISMCTS vs PIMC (champion network, equal budget)", "focal": "mcts:sims=128,worlds=8,belief=full", "focalNetwork": "$champion", "opponent": "mcts:sims=128,worlds=8,belief=full,mode=pimc", "opponentNetwork": "$champion", "short": "ISMCTS vs PIMC, champion network"},
+    {"id": "C0-vs-B", "label": "ISMCTS vs PIMC (original network, equal budget)", "focal": "mcts:sims=128,worlds=8,belief=full", "focalNetwork": "$original", "opponent": "mcts:sims=128,worlds=8,belief=full,mode=pimc", "opponentNetwork": "$original", "short": "ISMCTS vs PIMC, original network"},
+    {"id": "belief-full-vs-none", "label": "Belief ablation: full hidden-state sampling vs ignoring opponent cards", "focal": "mcts:sims=128,worlds=8,belief=full", "focalNetwork": "$champion", "opponent": "mcts:sims=128,worlds=8,belief=none", "opponentNetwork": "$champion", "short": "Belief: full vs ignoring opponent cards"},
+    {"id": "belief-full-vs-hand", "label": "Belief ablation: full vs hand-only sampling", "focal": "mcts:sims=128,worlds=8,belief=full", "focalNetwork": "$champion", "opponent": "mcts:sims=128,worlds=8,belief=hand", "opponentNetwork": "$champion", "short": "Belief: full vs hand only"},
+    {"id": "anchor-alpha-beta-vs-heuristic", "label": "Anchor: alpha-beta vs heuristic", "focal": "search:nodes=600", "opponent": "heuristic"},
+    {"id": "anchor-heuristic-vs-random", "label": "Anchor: heuristic vs random", "focal": "heuristic", "opponent": "random"}
+  ]
+}

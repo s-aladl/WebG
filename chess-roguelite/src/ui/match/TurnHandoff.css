@@ -1,0 +1,84 @@
+/* Local play: the opaque pass-the-phone screen between turns. */
+.turn-handoff {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  width: 100%;
+  padding: 32px 20px;
+  background: #111715;
+  color: #eeeddf;
+  text-align: center;
+}
+
+.turn-handoff-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 36px 28px;
+  border: 1px solid #a5b28a38;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #28372c, #19231d);
+  box-shadow: 0 18px 60px #0004;
+}
+
+.handoff-avatar {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 70px;
+  margin: 0 auto 24px;
+  border: 1px solid #78837455;
+  border-radius: 12px;
+  font-size: 48px;
+  line-height: 1;
+}
+
+.turn-handoff h1 {
+  margin: 16px 0;
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(26px, 5vw, 32px);
+  line-height: 1.35;
+}
+
+.turn-handoff h1 span {
+  display: block;
+  color: #e0c58c;
+  overflow-wrap: anywhere;
+}
+
+.turn-handoff-card > p:last-of-type {
+  color: #a9b69e;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.handoff-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 28px;
+  padding: 14px 18px;
+  border: 1px solid #e4d0a0;
+  border-radius: 7px;
+  background: #d9bf83;
+  color: #1c2a20;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.handoff-start:hover {
+  background: #ead3a1;
+}
+
+@media (max-width: 420px) {
+  .turn-handoff {
+    padding: 24px 16px;
+  }
+
+  .turn-handoff-card {
+    padding: 30px 22px;
+  }
+}

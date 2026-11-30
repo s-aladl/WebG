@@ -1,0 +1,14 @@
+{
+  "description": "Tactical positions. Each lists the side to move's hand, the opponent's (hidden) hand, the phase and completed turns, and either accepted actions (solve = choose one) or forbidden actions (solve = avoid all). Card slots refer to the listed hand order.",
+  "positions": [
+    { "id": "mate-queen", "theme": "chess", "fen": "7k/8/5KQ1/8/8/8/8/8 w - - 0 1", "phase": "move", "accept": ["v1:move:g6:g7:-"], "note": "Queen mate in one, defended by the king." },
+    { "id": "mate-back-rank", "theme": "chess", "fen": "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "phase": "move", "accept": ["v1:move:a1:a8:-"], "note": "Back-rank mate." },
+    { "id": "win-queen", "theme": "chess", "fen": "7k/8/8/3q4/4P3/8/8/K7 w - - 0 1", "phase": "move", "accept": ["v1:move:e4:d5:-"], "note": "Capture the hanging queen." },
+    { "id": "knight-fork", "theme": "chess", "fen": "3q3k/8/8/4N3/8/8/8/6K1 w - - 0 1", "phase": "move", "accept": ["v1:move:e5:f7:-"], "note": "Knight forks king and queen." },
+    { "id": "promote", "theme": "chess", "fen": "8/P6k/8/8/8/8/8/K7 w - - 0 1", "phase": "move", "accept": ["v1:move:a7:a8:q"], "note": "Promote to a queen." },
+    { "id": "phase-mate", "theme": "artifact", "fen": "kr6/1p6/8/8/8/8/P7/R6K w - - 0 1", "phase": "artifact", "hand": ["phase"], "opponentHand": ["wall", "mine", "bomb"], "accept": ["v1:play:0:a1"], "note": "Phase on the rook checks through White's own pawn and ends the turn: mate." },
+    { "id": "keep-the-rook", "theme": "artifact", "fen": "7k/8/8/8/8/8/8/KR6 w - - 0 1", "phase": "artifact", "hand": ["gamble"], "forbid": ["v1:play:0:b1"], "note": "Gambling the only rook (70% deletion) throws away a won ending." },
+    { "id": "round-end-bomb", "theme": "artifact", "fen": "k7/7p/8/8/3R4/8/8/K7 b - - 0 1", "phase": "artifact", "completedTurns": 5, "hand": ["bomb"], "accept": ["v1:play:0:d4"], "note": "Sixth turn of the round: a Bomb on the rook detonates when this turn ends." },
+    { "id": "own-mine", "theme": "artifact", "fen": "4k3/8/8/8/3Q4/8/8/4K3 w - - 0 1", "phase": "move", "ownTiles": { "d7": "mine" }, "forbid": ["v1:move:d4:d7:-"], "note": "Qd7+ lands on White's own Mine, which destroys the queen." }
+  ]
+}

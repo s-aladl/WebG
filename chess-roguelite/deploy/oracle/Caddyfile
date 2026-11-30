@@ -1,0 +1,35 @@
+# HTTPS for the game. Caddy obtains and renews the certificate for {$DOMAIN} itself
+# and redirects http:// to https://. The app already compresses its files, and its
+# live updates are Server-Sent Events, which Caddy streams without buffering.
+{$DOMAIN} {
+	# Public statistics files (ACS, Statistics Canada) uploaded by deploy-statistics.ps1
+	# into ~/statistics on the VM: /statistics/acs/manifest.json, /statistics/statcan/...
+	handle_path /statistics/* {
+		root * /srv/statistics
+		header {
+			Access-Control-Allow-Origin "*"
+			Access-Control-Expose-Headers "ETag"
+			Access-Control-Allow-Methods "GET, HEAD, OPTIONS"
+			Access-Control-Allow-Headers "Accept, If-None-Match"
+			X-Content-Type-Options "nosniff"
+		}
+		@preflight method OPTIONS
+		respond @preflight "" 204
+		@unsupported not method GET HEAD OPTIONS
+		header @unsupported Allow "GET, HEAD, OPTIONS"
+		respond @unsupported `{"error":"Method not allowed."}` 405
+		@health path /health
+		rewrite @health /health.json
+		@healthFile path /health /health.json
+		header @healthFile Cache-Control "no-store"
+		@manifest path */manifest.json
+		header @manifest Cache-Control "no-cache"
+		@versioned path */v/*
+		header @versioned Cache-Control "public, max-age=31536000, immutable"
+		encode zstd gzip
+		file_server
+	}
+	handle {
+		reverse_proxy app:8787
+	}
+}
