@@ -5,7 +5,7 @@ Wildcard Chess has two AIs. Both play only from what their player can see: hidde
 | | Alpha-beta search | Neural network |
 | --- | --- | --- |
 | How it chooses | Looks a few moves ahead and scores positions with a hand-written evaluation | A trained network suggests moves and judges positions; a tree search over possible hidden cards refines its choice |
-| Opponent's hidden cards | Assumes there are none | Samples what they could be |
+| Opponent's hidden cards | Ignores them | Guesses them or ignores them, depending on a setting ([below](#the-opponents-cards)) |
 | How it got good | Written by hand | Trained by playing against itself |
 | Code | `src/ai/alpha-beta/` | `src/ai/network/` |
 | In the game | Yes: Computer mode | No: training and evaluation only |
@@ -47,11 +47,23 @@ A policy/value network (467,714 parameters) guides Information Set Monte Carlo T
 
 Each decision runs 128 simulations:
 
-1. **Sample worlds.** It builds 8 complete games that match everything it can see, filling in what it cannot: the opponent's hand and, optionally, hidden cards on the board. Each world gets fresh randomness, so future card deals are never the real game's.
+1. **Sample worlds.** It builds 8 complete games that match everything it can see. What it cannot see about the opponent's cards is filled in according to the setting below. Each world gets fresh randomness, so future card deals and Gamble rolls are never the real game's.
 2. **Search two trees.** Its own tree is keyed by what it can see, so it cannot react to hidden information. The opponent's tree is keyed by what the opponent can see. Statistics are shared across all 8 worlds, so one choice works for every world it believes possible.
 3. **Pick promising actions.** Each step down the tree balances the network's suggestion against what the search has found so far (PUCT, as in AlphaZero). Actions the engine rejects in a world are skipped.
 4. **Evaluate.** At each new position, the network scores the actions and judges the position. Checkmates and draws are decided exactly by the engine.
 5. **Choose.** It plays the action it explored most.
+
+### The opponent's cards
+
+A setting decides how the search treats the opponent's cards. The network always considers its own cards.
+
+| Setting | Opponent's hand | Opponent's hidden cards on the board | Can the opponent play cards in the search? |
+| --- | --- | --- | --- |
+| `full` | Guessed: random cards, as many as the opponent holds | Guessed, from how often each card is on the board at that stage of recorded games | Yes |
+| `hand` | Guessed | Ignored | Yes |
+| `none` | Ignored | Ignored | No: it plans as if the opponent only makes chess moves, like the alpha-beta search |
+
+Network v1 trained with `full`. Network v2 trains with `none`, which played stronger at 128 simulations: guessing the opponent's cards spreads a small search over many card plays the opponent may never make.
 
 | File | Role |
 | --- | --- |
@@ -82,7 +94,7 @@ Each iteration:
 | | Network v1 | Network v2 |
 | --- | --- | --- |
 | Starting point | A network pretrained with PPO, a reinforcement-learning method | Network v1, further trained to imitate the alpha-beta search's moves |
-| Search during training | Models the opponent's hidden cards | Ignores the opponent's cards inside the tree, which measured stronger at this budget |
+| Opponent's cards during training | Guessed (`full`) | Ignored (`none`) |
 | File | `models/network-v1.wcnet` | `models/network-v2.wcnet` |
 
 Both use the same network design, the same 128-simulation search and the same training settings.
@@ -112,7 +124,7 @@ Use `.venv/bin/python` on macOS and Linux. Runs are written to `training-runs/`,
 
 <img alt="Trained network vs alpha-beta search, 100 games: the alpha-beta search won 93, 3 were drawn and the trained network won 4." src="images/network-vs-alpha-beta.svg">
 
-Network v1 played the alpha-beta search 100 times: 50 deals, each played twice with colours swapped, without the random exploration used in training. The alpha-beta search won 93, 3 games were drawn and the network won 4, so the alpha-beta search plays in Computer mode.
+Network v1, searching with the `full` setting, played the alpha-beta search 100 times: 50 deals, each played twice with colours swapped, without the random exploration used in training. The alpha-beta search won 93, 3 games were drawn and the network won 4, so the alpha-beta search plays in Computer mode.
 
 To replay the same games with any network and redraw the chart:
 
