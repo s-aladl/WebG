@@ -1,5 +1,5 @@
 {
-  "description": "Supervised distillation (docs/ai.md): networks fine-tuned from champion-0003 on 600-node alpha-beta teacher games, each searched with ISMCTS 128 (belief none), against champion-0003 with the same search and against the heuristic, on held-out paired seeds (dist-v1), 200-turn cap, no exploration noise. $champion is az-v1 champion-0003 (models/az-v1-champion-0003.wcnet).",
+  "description": "Supervised distillation (docs/ai.md): networks fine-tuned from champion-0003 on 600-node alpha-beta teacher games, each searched with ISMCTS 128 (belief none), against champion-0003 with the same search and against the heuristic, on held-out paired seeds (dist-v1), 200-turn cap, no exploration noise. $champion is az-v1 champion-0003 (models/network-v1.wcnet).",
   "pairs": 50,
   "seed": "dist-v1",
   "maxTurns": 200,

@@ -5,7 +5,7 @@ and times single-position latency (what search needs: one leaf at a time) and
 batched throughput, on one CPU thread. scripts/benchmarks/inference.mjs times the
 TypeScript forward pass on the same positions; docs/ai.md compares them.
 
-    python -m alphazero.bench_inference --network ../models/az-v1-champion-0003.wcnet \
+    python -m alphazero.bench_inference --network ../models/network-v1.wcnet \
         --shard ../training-runs/az-v1/selfplay/iter-0005/shard-0000.wcrb
 """
 

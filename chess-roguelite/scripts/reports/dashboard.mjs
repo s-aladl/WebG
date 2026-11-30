@@ -10,8 +10,7 @@ import { parseArgs } from 'node:util'
 import { describeAgent, networkNamer } from '../lib/agent-names.mjs'
 import { bradleyTerry } from '../lib/elo.mjs'
 
-const { values } = parseArgs({ options: { run: { type: 'string', multiple: true }, output: { type: 'string' }, experiments: { type: 'string', multiple: true }, title: { type: 'string', default: 'Training dashboard' },
-  'ratings-out': { type: 'string' } } })
+const { values } = parseArgs({ options: { run: { type: 'string', multiple: true }, output: { type: 'string' }, experiments: { type: 'string', multiple: true }, title: { type: 'string', default: 'Training dashboard' } } })
 if (!values.run?.length || !values.output) { console.log('Required: --run DIR [--run DIR ...] --output FILE [--experiments results.json ...]'); process.exit(1) }
 
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'))
@@ -403,6 +402,4 @@ renderExperiments();
 `
 mkdirSync(dirname(values.output), { recursive: true })
 writeFileSync(values.output, html)
-// The first run's computed series (ratings per iteration), for scripts/reports/readme-charts.mjs.
-if (values['ratings-out']) writeFileSync(values['ratings-out'], `${JSON.stringify(data.runs[0], null, 1)}\n`)
 console.log(`${values.output}: ${data.runs.map(run => `${run.name} (${run.iterations.length} iterations)`).join(', ')}`)

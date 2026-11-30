@@ -59,18 +59,9 @@ Both AIs play from a player's private view: hidden cards, hidden effects and fut
 - **Alpha-beta AI** (`src/ai/alpha-beta/`). Negamax with quiescence over an optimistic visible world. It is the strongest AI so far and the only one in the game: Computer mode plays it at 600 nodes.
 - **Network AI** (`src/ai/network/`). A policy/value network (467,714 parameters) guides Information Set Monte Carlo Tree Search (ISMCTS), trained by AlphaZero-style self-play reinforcement learning. It is not in the game for now; the training and evaluation scripts use it, and every trained network is kept.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="chess-roguelite/docs/images/ladder-dark.svg">
-  <img alt="Ratings of every agent measured: the alpha-beta AI at 600 nodes is strongest, ahead of the 30-node alpha-beta, the heuristic and every network configuration." src="chess-roguelite/docs/images/ladder-light.svg">
-</picture>
+<img alt="Trained network vs alpha-beta search, 100 games: the alpha-beta search won 93, 3 were drawn and the trained network won 4." src="chess-roguelite/docs/images/network-vs-alpha-beta.svg">
 
-The network AI works end to end, and every part of it was measured, but it is not yet stronger than the hand-written AIs:
-
-- **Search helps, and ISMCTS beats determinized search** by 78–139 Elo at equal budgets.
-- **Self-play improved the network** (+100 Elo head to head over five AlphaZero iterations), but not against outside opponents: it still rates about 525 Elo below the alpha-beta AI.
-- **Imitating the alpha-beta AI helped where self-play had not:** about +230 Elo against the heuristic on the same deals.
-
-The [AI guide](chess-roguelite/docs/ai.md) has both AIs in detail, the training pipeline, every measured result and the commands to reproduce them.
+The trained network works, but it is not yet a match for the alpha-beta search, which is why the game uses the alpha-beta search. The [AI guide](chess-roguelite/docs/ai.md) explains both AIs and how the network is trained.
 
 ## Repository layout
 
@@ -93,12 +84,12 @@ chess-roguelite/
   scripts/              Node command-line tools (run through npm scripts)
     training/           self-play, promotion gate, teacher games, belief prior, Python launcher
     evaluation/         arena, benchmark pool, experiment plans, tactics suite, ratings
-    reports/            training dashboard and chart generation
+    reports/            training dashboard and the comparison chart
     benchmarks/         engine speed and behaviour fingerprint; network inference speed
     lib/                shared helpers: worker pool, replay files, Elo statistics
   training/             the PyTorch learner and AlphaZero loop (training-only Python)
   tests/                suites grouped by game, simulation, ai, online and ui
-  docs/                 ai.md and its charts
+  docs/                 ai.md and its chart
   deploy/oracle/        one-command deployment to an Oracle Cloud VM (Docker + Caddy)
   Dockerfile            production image of the game server
 ```
@@ -126,4 +117,4 @@ npm run benchmark    # engine speed and behaviour fingerprint
 | Document | Covers |
 | --- | --- |
 | This README | What the game is, how to play, layout, commands |
-| [chess-roguelite/docs/ai.md](chess-roguelite/docs/ai.md) | Both AIs, Computer mode, the AlphaZero training pipeline, every measured result |
+| [chess-roguelite/docs/ai.md](chess-roguelite/docs/ai.md) | Both AIs, Computer mode, how the network is trained, and how it compares with the alpha-beta search |

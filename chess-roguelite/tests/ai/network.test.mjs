@@ -69,11 +69,11 @@ test('compact action records expand to exactly the 39 action features', () => {
   assert.throws(() => compactAction({ id: 'x', kind: 'fly' }, 'w'), /Unknown action kind/)
 })
 
-test('the kept model in models/ loads with the expected schema and its ISMCTS agent plays a legal action', async () => {
+test('network v1 in models/ loads with the expected schema and its ISMCTS agent plays a legal action', async () => {
   const { createAgent } = await import('../../src/ai/match.ts')
   const { parsePrior } = await import('../../src/ai/network/mcts/beliefPrior.ts')
   const { HeadlessGame } = await import('../../src/simulation/environment.ts')
-  const network = new PolicyValueNetwork(readFileSync(new URL('../../models/az-v1-champion-0003.wcnet', import.meta.url)))
+  const network = new PolicyValueNetwork(readFileSync(new URL('../../models/network-v1.wcnet', import.meta.url)))
   assert.equal(network.parameters, 467714)
   assert.equal(network.header.featureVersion, 1)
   const prior = parsePrior(JSON.parse(readFileSync(new URL('../../models/belief-prior.json', import.meta.url), 'utf8')))

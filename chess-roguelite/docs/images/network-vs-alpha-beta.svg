@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180" role="img" aria-labelledby="title desc">
+  <title id="title">Trained network vs alpha-beta search</title>
+  <desc id="desc">Out of 100 games, the alpha-beta search won 93, 3 were drawn and the trained network won 4.</desc>
+  <rect x="0.5" y="0.5" width="719" height="179" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="24" y="38" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#1f2328">Trained network vs alpha-beta search</text>
+  <text x="24" y="62" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#59636e">100 games, each deal played with both colours</text>
+  <rect x="24.0" y="78" width="625.0" height="44" fill="#2f6fd6"/>
+  <rect x="649.0" y="78" width="20.2" height="44" fill="#a8adb4"/>
+  <rect x="669.1" y="78" width="26.9" height="44" fill="#e8862a"/>
+  <text x="38" y="106" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#ffffff">Alpha-beta search won 93</text>
+  <rect x="516.4" y="141" width="13" height="13" rx="2" fill="#e8862a"/>
+  <text x="536.4" y="152" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328">Trained network won 4</text>
+  <rect x="419.2" y="141" width="13" height="13" rx="2" fill="#a8adb4"/>
+  <text x="439.2" y="152" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328">3 draws</text>
+</svg>

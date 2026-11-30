@@ -14,7 +14,7 @@ export function describeAgent(spec, network) {
 }
 
 /** Identifies network files by content: a copy (same SHA-256), such as
- * models/az-v1-champion-0003.wcnet, maps to the first path seen with those bytes. Paths
+ * models/network-v1.wcnet, maps to the first path seen with those bytes. Paths
  * that no longer exist are returned unchanged. */
 export function networkNamer() {
   const names = new Map()

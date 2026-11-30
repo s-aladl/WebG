@@ -1,7 +1,7 @@
 // One Bradley–Terry rating list over every game of one or more experiment directories
 // (matches written by scripts/evaluation/experiments.mjs), anchored at a named agent, with 95%
 // intervals. Networks are identified by content (SHA-256), so a copy such as
-// models/az-v1-champion-0003.wcnet rates as the same player as its source file; each
+// models/network-v1.wcnet rates as the same player as its source file; each
 // network is named after the first file seen, in the order the directories are given.
 //
 //   node --experimental-strip-types scripts/evaluation/ratings.mjs --experiments training-runs/experiments/exp-v1 --experiments training-runs/experiments/cal-v1 --anchor "alpha-beta (600 nodes)"
