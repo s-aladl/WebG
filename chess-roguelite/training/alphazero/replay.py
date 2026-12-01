@@ -124,13 +124,25 @@ class ReplayBuffer:
             parts.append(np.stack((np.full(local.shape, number), local), axis=1))
         return np.concatenate(parts) if parts else np.zeros((0, 2), dtype=np.int64)
 
-    def batch(self, pairs: np.ndarray, device="cpu", value_mix: float = 0.0):
+    def merged(self, other: "ReplayBuffer") -> tuple["ReplayBuffer", int]:
+        """One buffer over both sample sets (no capacity limit), this buffer's shards first.
+        Returns it with the number of shards that came from this buffer, so index pairs
+        with a shard number below it are this buffer's samples."""
+        combined = ReplayBuffer(10 ** 12, self.holdout)
+        combined.shards = self.shards + other.shards
+        combined.starts = self.starts + other.starts
+        combined.train_masks = self.train_masks + other.train_masks
+        return combined, len(self.shards)
+
+    def batch(self, pairs: np.ndarray, device="cpu", value_mix: float | np.ndarray = 0.0):
         """Dense tensors: observations [B, 3337], actions [B, A, 39], mask [B, A], policy [B, A], value [B].
 
         The value target is the game outcome z, or with `value_mix` = m the blend
         (1 - m) z + m q of the outcome and the search's root value q (q-z mixing).
+        `value_mix` is one number for the whole batch or one per sample.
         """
         count = len(pairs)
+        mixes = np.broadcast_to(np.asarray(value_mix, dtype=np.float64), (count,))
         rows, cols, vals, compacts, policies, sizes, values = [], [], [], [], [], [], []
         for row, (number, index) in enumerate(pairs):
             arrays = self.shards[int(number)].arrays
@@ -139,7 +151,7 @@ class ReplayBuffer:
             rows.append(np.full(o1 - o0, row)); cols.append(arrays["obsIndex"][o0:o1]); vals.append(arrays["obsValue"][o0:o1])
             compacts.append(arrays["actData"][a0 * COMPACT_ACTION_BYTES:a1 * COMPACT_ACTION_BYTES])
             policies.append(arrays["policy"][a0:a1]); sizes.append(a1 - a0)
-            values.append((1 - value_mix) * arrays["value"][index] + value_mix * float(np.clip(arrays["rootValue"][index], -1, 1)))
+            values.append((1 - mixes[row]) * arrays["value"][index] + mixes[row] * float(np.clip(arrays["rootValue"][index], -1, 1)))
         observations = np.zeros((count, OBSERVATION_SIZE), dtype=np.float32)
         observations[np.concatenate(rows), np.concatenate(cols).astype(np.int64)] = np.concatenate(vals)
         width = max(sizes)

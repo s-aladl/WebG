@@ -59,7 +59,7 @@ Both AIs play from a player's private view: hidden cards, hidden effects and fut
 - **Alpha-beta AI** (`src/ai/alpha-beta/`). Negamax with quiescence over an optimistic visible world. It is the strongest AI so far and the only one in the game: Computer mode plays it at 600 nodes.
 - **Network AI** (`src/ai/network/`). A policy/value network (467,714 parameters) guides Information Set Monte Carlo Tree Search (ISMCTS), trained by AlphaZero-style self-play reinforcement learning. It is not in the game for now; the training and evaluation scripts use it, and every trained network is kept.
 
-<img alt="Trained network vs alpha-beta search, 100 games: the alpha-beta search won 93, 3 were drawn and the trained network won 4." src="chess-roguelite/docs/images/network-vs-alpha-beta.svg">
+<img alt="Trained networks vs alpha-beta search, 400 games each: network v1 won 34, drew 20 and lost 346; network v2 won 108, drew 18 and lost 274." src="chess-roguelite/docs/images/network-vs-alpha-beta.svg">
 
 The trained network works, but it is not yet a match for the alpha-beta search, which is why the game uses the alpha-beta search. The [AI guide](chess-roguelite/docs/ai.md) explains both AIs and how the network is trained.
 
@@ -80,7 +80,7 @@ chess-roguelite/
     online/             rooms, the per-player view protocol, rate limiting, the browser client
     ui/                 React screens and components: setup/, match/, board/, online/
   server/               online-server.mjs: the game server for Online mode
-  models/               trained network files kept in Git (the best self-play network, belief prior)
+  models/               trained network files kept in Git (network v1, network v2, belief prior)
   scripts/              Node command-line tools (run through npm scripts)
     training/           self-play, promotion gate, teacher games, belief prior, Python launcher
     evaluation/         arena, benchmark pool, experiment plans, tactics suite, ratings

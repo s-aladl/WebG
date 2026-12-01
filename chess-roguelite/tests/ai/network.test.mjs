@@ -69,19 +69,21 @@ test('compact action records expand to exactly the 39 action features', () => {
   assert.throws(() => compactAction({ id: 'x', kind: 'fly' }, 'w'), /Unknown action kind/)
 })
 
-test('network v1 in models/ loads with the expected schema and its ISMCTS agent plays a legal action', async () => {
-  const { createAgent } = await import('../../src/ai/match.ts')
-  const { parsePrior } = await import('../../src/ai/network/mcts/beliefPrior.ts')
-  const { HeadlessGame } = await import('../../src/simulation/environment.ts')
-  const network = new PolicyValueNetwork(readFileSync(new URL('../../models/network-v1.wcnet', import.meta.url)))
-  assert.equal(network.parameters, 467714)
-  assert.equal(network.header.featureVersion, 1)
-  const prior = parsePrior(JSON.parse(readFileSync(new URL('../../models/belief-prior.json', import.meta.url), 'utf8')))
-  const agent = createAgent('mcts:sims=32,worlds=4', 'kept-model', undefined, { network, prior })
-  const game = new HeadlessGame({ seed: 'network:kept-model' })
-  const observation = game.observe('w')
-  assert.equal(game.step(agent.choose(observation, observation.actionCandidates), 'w').accepted, true)
-})
+for (const name of ['network-v1', 'network-v2']) {
+  test(`${name} in models/ loads with the expected schema and its ISMCTS agent plays a legal action`, async () => {
+    const { createAgent } = await import('../../src/ai/match.ts')
+    const { parsePrior } = await import('../../src/ai/network/mcts/beliefPrior.ts')
+    const { HeadlessGame } = await import('../../src/simulation/environment.ts')
+    const network = new PolicyValueNetwork(readFileSync(new URL(`../../models/${name}.wcnet`, import.meta.url)))
+    assert.equal(network.parameters, 467714)
+    assert.equal(network.header.featureVersion, 1)
+    const prior = parsePrior(JSON.parse(readFileSync(new URL('../../models/belief-prior.json', import.meta.url), 'utf8')))
+    const agent = createAgent('mcts:sims=32,worlds=4', 'kept-model', undefined, { network, prior })
+    const game = new HeadlessGame({ seed: 'network:kept-model' })
+    const observation = game.observe('w')
+    assert.equal(game.step(agent.choose(observation, observation.actionCandidates), 'w').accepted, true)
+  })
+}
 
 test('softmax is stable and normalized', () => {
   const p = softmax([1000, 1000, -1e9])

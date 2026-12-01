@@ -68,6 +68,25 @@ class TrainTest(unittest.TestCase):
             for name, value in restored.state_dict().items():
                 torch.testing.assert_close(value, continued[name], rtol=0, atol=0)
 
+    def test_anchor_batches_take_their_share_from_the_anchor_and_keep_outcome_values(self):
+        replay, anchor = buffer(), buffer()
+        combined, split = replay.merged(anchor)
+        self.assertEqual((split, len(combined)), (1, len(replay) + len(anchor)))
+        pairs = combined.indices("train")
+        self.assertEqual(int((pairs[:, 0] < split).sum()), len(replay.indices("train")))
+        # One value blend per sample: the first row is mixed, the second keeps the outcome.
+        chosen = np.array([[0, 0], [1, 0]])
+        values = combined.batch(chosen, value_mix=np.array([0.5, 0.0]))[4].numpy()
+        z, q = float(replay.shards[0].arrays["value"][0]), float(np.clip(replay.shards[0].arrays["rootValue"][0], -1, 1))
+        np.testing.assert_allclose(values, [0.5 * z + 0.5 * q, z], atol=1e-6)
+        torch.manual_seed(3)
+        model = PolicyValueNet(16)
+        metrics = train_steps(model, make_optimizer(model, 1e-3, 1e-4), replay, steps=2, batch_size=16, rng=np.random.default_rng(3),
+                              value_mix=0.5, anchor=anchor, anchor_fraction=0.25)
+        self.assertEqual((metrics["anchor_per_batch"], metrics["anchor_samples"]), (4, len(anchor.indices("train"))))
+        plain = train_steps(model, make_optimizer(model, 1e-3, 1e-4), replay, steps=1, batch_size=16, rng=np.random.default_rng(3), anchor=anchor)
+        self.assertNotIn("anchor_per_batch", plain, "a zero anchor share trains on the replay buffer alone")
+
     def test_network_files_round_trip(self):
         model = PolicyValueNet(8)
         with tempfile.TemporaryDirectory() as directory:

@@ -122,13 +122,20 @@ Use `.venv/bin/python` on macOS and Linux. Runs are written to `training-runs/`,
 
 ## Results
 
-<img alt="Trained network vs alpha-beta search, 100 games: the alpha-beta search won 93, 3 were drawn and the trained network won 4." src="images/network-vs-alpha-beta.svg">
+<img alt="Trained networks vs alpha-beta search, 400 games each: network v1 won 34, drew 20 and lost 346; network v2 won 108, drew 18 and lost 274." src="images/network-vs-alpha-beta.svg">
 
-Network v1, searching with the `full` setting, played the alpha-beta search 100 times: 50 deals, each played twice with colours swapped, without the random exploration used in training. The alpha-beta search won 93, 3 games were drawn and the network won 4, so the alpha-beta search plays in Computer mode.
+Each network played the alpha-beta search 400 times: 200 deals, each played twice with colours swapped, without the random exploration used in training. Both searched with 128 simulations and the `none` setting. Games still going at the 200-turn cap count as draws. The score counts a win as 1 and a draw as ½.
+
+| Network | Score | Elo vs alpha-beta (95% interval) |
+| --- | --- | --- |
+| Network v1 | 0.11 | −363 (−418 to −314) |
+| Network v2 | 0.29 | −153 (−187 to −125) |
+
+Network v2 is about 210 Elo stronger than v1. Most of that comes from imitating the alpha-beta search; self-play added little on top. Given 256 simulations, about the alpha-beta search's own time per move, v2 scores 0.38 (−83 Elo). The alpha-beta search is still the stronger player, so it plays in Computer mode.
 
 To replay the same games with any network and redraw the chart:
 
 ```sh
-npm run ai:experiments -- --champion models/network-v1.wcnet --only C-vs-alpha-beta --output training-runs/experiments/check
-node scripts/reports/comparison-chart.mjs --match training-runs/experiments/check/C-vs-alpha-beta.json
+npm run ai:experiments -- --plan scripts/evaluation/plans/network-vs-alpha-beta.json --champion models/network-v2.wcnet --output training-runs/experiments/check-v2
+node scripts/reports/comparison-chart.mjs --match "Network v2=training-runs/experiments/check-v2/network-vs-alpha-beta.json"
 ```

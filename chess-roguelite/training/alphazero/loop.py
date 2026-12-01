@@ -12,7 +12,12 @@ Each iteration:
  4. The candidate plays the champion on paired seeds (scripts/training/gate.mjs, GSPRT).
  5. A candidate that passes becomes the champion.
  6. Every `benchmark_every` iterations (and on promotion) the champion is
-    benchmarked against the fixed opponent pool on fixed held-out seeds.
+    benchmarked against the fixed opponent pool on fixed held-out seeds. With
+    `benchmark_candidates` = 1, every candidate is benchmarked instead, whether it
+    was promoted or not, and so is the first champion.
+With `anchor_shards` (teacher game folders) and `anchor_fraction`, that share of every
+training batch comes from the teacher games. With `stop_after_rejections` = N, the run
+stops early after N promotion matches in a row are lost.
 Progress is recorded in run.json after every step; artifacts are written
 atomically, so an interrupted run continues where it stopped.
 """
@@ -51,6 +56,16 @@ DEFAULTS = {
     # Extra networks (comma-separated, relative to the project) benchmarked with the run's own
     # search, e.g. another run's champion to measure progress across runs.
     "benchmark_networks": "",
+    # 1: benchmark every candidate (and the first champion); 0: only champions, as above.
+    "benchmark_candidates": 0,
+    # 1: the pool also holds the first and the previous champion.
+    "benchmark_previous": 1,
+    # Simulations for benchmark searches; 0 uses `simulations`.
+    "benchmark_simulations": 0,
+    # Teacher game folders (comma-separated, relative to the project) mixed into training.
+    "anchor_shards": "", "anchor_fraction": 0.0,
+    # Stop after this many promotion matches in a row are lost; 0 never stops early.
+    "stop_after_rejections": 0,
 }
 
 
@@ -167,6 +182,21 @@ def replay_buffer(run: Run, iteration: int) -> ReplayBuffer:
     return buffer
 
 
+def anchor_buffer(run: Run) -> ReplayBuffer | None:
+    """Every teacher game in `anchor_shards`, or None when no anchor is configured."""
+    folders = [item.strip() for item in run.config.get("anchor_shards", "").split(",") if item.strip()]
+    if not folders or run.config.get("anchor_fraction", 0.0) <= 0:
+        return None
+    buffer = ReplayBuffer(10 ** 12, run.config["holdout"])
+    for folder in folders:
+        paths = shard_paths(PROJECT / folder)
+        if not paths:
+            raise RuntimeError(f"No teacher shards in {folder}.")
+        for path in paths:
+            buffer.add(read_shard(path))
+    return buffer
+
+
 def train(run: Run, iteration: int) -> dict:
     config = run.config
     candidate = run.path("candidates", f"iter-{iteration:04d}.wcnet")
@@ -188,16 +218,20 @@ def train(run: Run, iteration: int) -> dict:
     for path in shard_paths(run.path("selfplay", f"iter-{iteration:04d}")):
         fresh_buffer.add(read_shard(path))
     fresh = evaluate(model, fresh_buffer, "train", device, limit=30000)
+    anchor = anchor_buffer(run)
     process = psutil.Process()
     cpu_before = process.cpu_times()
     metrics = train_steps(model, optimizer, buffer, config["steps"], config["batch_size"], rng, device,
-                          config["value_weight"], config["clip_norm"], log_every=max(1, config["steps"] // 4), value_mix=config.get("value_mix", 0.0))
+                          config["value_weight"], config["clip_norm"], log_every=max(1, config["steps"] // 4), value_mix=config.get("value_mix", 0.0),
+                          anchor=anchor, anchor_fraction=config.get("anchor_fraction", 0.0))
     cpu_after = process.cpu_times()
     after = evaluate(model, buffer, "validation", device)
     step += config["steps"]
     report = {"iteration": iteration, "learner_step": step, "buffer": {"samples": len(buffer), "shards": len(buffer.shards),
               "train": int(len(buffer.indices("train"))), "validation": int(len(buffer.indices("validation"))), "load_seconds": load_seconds},
               "train": metrics, "validation_before": before, "validation_after": after, "new_games_before": fresh,
+              # How well the learner still predicts the teacher on held-out teacher games.
+              "anchor_validation_after": None if anchor is None else evaluate(model, anchor, "validation", device),
               "resources": {"cpu_seconds": (cpu_after.user + cpu_after.system) - (cpu_before.user + cpu_before.system),
                             "rss_mb": process.memory_info().rss / 2 ** 20, "device": device, "torch_threads": torch.get_num_threads(),
                             "cuda_max_memory_mb": torch.cuda.max_memory_allocated() / 2 ** 20 if torch.cuda.is_available() else None}}
@@ -239,15 +273,21 @@ def benchmark_pool(run: Run) -> list[dict]:
     """The permanent pool, the first and previous champions, and any extra networks,
     all searched with the run's own budget."""
     config = run.config
+    spec = benchmark_spec(config)
     prior = {"prior": str(PROJECT / config["prior"])} if config.get("prior") else {}
     pool = [{"name": key, **BASE_POOL[key], **({"network": str(PROJECT / BASE_POOL[key]["network"])} if "network" in BASE_POOL[key] else {})}
             for key in config["benchmark_opponents"].split(",") if key in BASE_POOL]
-    previous = [entry for entry in run.state["champions"] if entry["file"] != run.state["champion"]]
-    for entry in {e["iteration"]: e for e in (previous[:1] + previous[-1:])}.values():
-        pool.append({"name": Path(entry["file"]).stem, "spec": mcts_spec(config), "network": str(run.path(entry["file"])), **prior})
+    if config.get("benchmark_previous", 1):
+        previous = [entry for entry in run.state["champions"] if entry["file"] != run.state["champion"]]
+        for entry in {e["iteration"]: e for e in (previous[:1] + previous[-1:])}.values():
+            pool.append({"name": Path(entry["file"]).stem, "spec": spec, "network": str(run.path(entry["file"])), **prior})
     for path in filter(None, (item.strip() for item in config.get("benchmark_networks", "").split(","))):
-        pool.append({"name": external_name(path), "spec": mcts_spec(config), "network": str(PROJECT / path), **prior})
+        pool.append({"name": external_name(path), "spec": spec, "network": str(PROJECT / path), **prior})
     return pool
+
+
+def benchmark_spec(config) -> str:
+    return mcts_spec(config, config.get("benchmark_simulations") or None)
 
 
 def benchmark(run: Run, iteration: int, network: str, name: str) -> dict:
@@ -257,7 +297,7 @@ def benchmark(run: Run, iteration: int, network: str, name: str) -> dict:
         pool = benchmark_pool(run)
         pool_file = run.path("bench", f"{name}-pool.json")
         write_json(pool_file, pool)
-        args = ["--network", network, "--name", name, "--spec", mcts_spec(config), "--pairs", str(config["benchmark_pairs"]),
+        args = ["--network", network, "--name", name, "--spec", benchmark_spec(config), "--pairs", str(config["benchmark_pairs"]),
                 "--pool", str(pool_file), "--seed", "bench-v1", "--workers", str(config["workers"]),
                 "--max-turns", str(config["max_turns"]), "--output", str(out)]
         if config.get("prior"):
@@ -292,7 +332,11 @@ def iterate(run: Run, iteration: int) -> None:
         run.state["champions"].append({"iteration": iteration, "file": run.state["champion"], "promoted": now(), "gate": {k: result[k] for k in ("score", "elo", "games", "reason")}})
     run.state["step"] = "bench"; run.save()
     bench = None
-    if promoted or (config["benchmark_every"] and iteration % config["benchmark_every"] == 0):
+    if config.get("benchmark_candidates"):
+        # A promoted candidate is benchmarked under its champion name (as the dashboard names it).
+        network = run.path(run.state["champion"]) if promoted else run.path("candidates", f"iter-{iteration:04d}.wcnet")
+        bench = benchmark(run, iteration, str(network), Path(run.state["champion"]).stem if promoted else f"candidate-{iteration:04d}")
+    elif promoted or (config["benchmark_every"] and iteration % config["benchmark_every"] == 0):
         champion_name = Path(run.state["champion"]).stem
         bench = benchmark(run, iteration, str(run.path(run.state["champion"])), champion_name)
     record = {"iteration": iteration, "time": now(), "seconds": time.perf_counter() - started, "champion": run.state["champion"], "promoted": promoted,
@@ -305,6 +349,7 @@ def iterate(run: Run, iteration: int) -> None:
     with run.path("metrics.jsonl").open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(record) + "\n")
     run.state["iteration"] = iteration
+    run.state["rejections"] = 0 if promoted else run.state.get("rejections", 0) + 1
     run.state["step"] = "selfplay"
     run.save()
 
@@ -328,9 +373,16 @@ def main(argv=None) -> None:
         return
     run.save()
     initialize(run)
+    if run.config.get("benchmark_candidates"):  # the starting point, once (later runs reuse the file)
+        first = run.state["champions"][0]["file"]
+        benchmark(run, 0, str(run.path(first)), Path(first).stem)
     target = run.state["iteration"] + args.iterations
+    limit = run.config.get("stop_after_rejections", 0)
     while run.state["iteration"] < target:
         iterate(run, run.state["iteration"] + 1)
+        if limit and run.state["rejections"] >= limit and run.state["iteration"] < target:
+            print(f"=== stopping early: {limit} promotion matches in a row lost", flush=True)
+            break
 
 
 if __name__ == "__main__":

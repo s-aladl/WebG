@@ -34,16 +34,37 @@ def make_optimizer(model, learning_rate: float, weight_decay: float):
 
 
 def train_steps(model, optimizer, buffer: ReplayBuffer, steps: int, batch_size: int, rng: np.random.Generator,
-                device="cpu", value_weight: float = 1.0, clip_norm: float = 1.0, log_every: int = 0, value_mix: float = 0.0) -> dict:
-    pairs = buffer.indices("train")
+                device="cpu", value_weight: float = 1.0, clip_norm: float = 1.0, log_every: int = 0, value_mix: float = 0.0,
+                anchor: ReplayBuffer | None = None, anchor_fraction: float = 0.0) -> dict:
+    """`steps` AdamW updates on random batches of the buffer's training split.
+
+    With an `anchor` buffer (for example the alpha-beta teacher games), round(anchor_fraction
+    * batch_size) samples of every batch come from it. Their value target is always the
+    game outcome: teacher shards record no search value, so `value_mix` does not apply.
+    """
+    source, pairs, anchor_pairs = buffer, buffer.indices("train"), None
+    anchored = 0
+    if anchor is not None and anchor_fraction > 0:
+        source, split = buffer.merged(anchor)
+        everything = source.indices("train")
+        pairs, anchor_pairs = everything[everything[:, 0] < split], everything[everything[:, 0] >= split]
+        anchored = min(batch_size - 1, int(round(anchor_fraction * batch_size)))
+        if len(anchor_pairs) == 0:
+            raise ValueError("The anchor buffer has no training samples.")
     if len(pairs) == 0:
         raise ValueError("The replay buffer has no training samples.")
     model.train()
     totals = {"loss": 0.0, "policy_loss": 0.0, "value_loss": 0.0, "policy_kl": 0.0, "target_entropy": 0.0, "grad_norm": 0.0}
     started = time.perf_counter()
     for step in range(1, steps + 1):
-        choice = rng.integers(0, len(pairs), size=min(batch_size, len(pairs)))
-        batch = buffer.batch(pairs[choice], device, value_mix)
+        if anchored:
+            own = pairs[rng.integers(0, len(pairs), size=batch_size - anchored)]
+            borrowed = anchor_pairs[rng.integers(0, len(anchor_pairs), size=anchored)]
+            mixes = np.concatenate((np.full(len(own), value_mix), np.zeros(anchored)))
+            batch = source.batch(np.concatenate((own, borrowed)), device, mixes)
+        else:
+            choice = rng.integers(0, len(pairs), size=min(batch_size, len(pairs)))
+            batch = buffer.batch(pairs[choice], device, value_mix)
         policy_loss, value_loss, kl, entropy, _ = losses(model, batch)
         loss = policy_loss + value_weight * value_loss
         optimizer.zero_grad(set_to_none=True)
@@ -57,8 +78,11 @@ def train_steps(model, optimizer, buffer: ReplayBuffer, steps: int, batch_size: 
             print(f"  step {step}/{steps}: loss {totals['loss'] / step:.4f}", flush=True)
     seconds = time.perf_counter() - started
     metrics = {key: value / steps for key, value in totals.items()}
+    used = batch_size if anchored else min(batch_size, len(pairs))
     metrics.update({"steps": steps, "batch_size": batch_size, "seconds": seconds, "value_mix": value_mix,
-                    "samples_per_second": steps * min(batch_size, len(pairs)) / seconds, "train_samples": int(len(pairs))})
+                    "samples_per_second": steps * used / seconds, "train_samples": int(len(pairs))})
+    if anchored:
+        metrics.update({"anchor_per_batch": anchored, "anchor_samples": int(len(anchor_pairs))})
     return metrics
 
 

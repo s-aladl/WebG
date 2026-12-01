@@ -1,15 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180" role="img" aria-labelledby="title desc">
-  <title id="title">Trained network vs alpha-beta search</title>
-  <desc id="desc">Out of 100 games, the alpha-beta search won 93, 3 were drawn and the trained network won 4.</desc>
-  <rect x="0.5" y="0.5" width="719" height="179" rx="10" fill="#ffffff" stroke="#d0d7de"/>
-  <text x="24" y="38" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#1f2328">Trained network vs alpha-beta search</text>
-  <text x="24" y="62" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#59636e">100 games, each deal played with both colours</text>
-  <rect x="24.0" y="78" width="625.0" height="44" fill="#2f6fd6"/>
-  <rect x="649.0" y="78" width="20.2" height="44" fill="#a8adb4"/>
-  <rect x="669.1" y="78" width="26.9" height="44" fill="#e8862a"/>
-  <text x="38" y="106" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#ffffff">Alpha-beta search won 93</text>
-  <rect x="516.4" y="141" width="13" height="13" rx="2" fill="#e8862a"/>
-  <text x="536.4" y="152" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328">Trained network won 4</text>
-  <rect x="419.2" y="141" width="13" height="13" rx="2" fill="#a8adb4"/>
-  <text x="439.2" y="152" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328">3 draws</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="212" viewBox="0 0 760 212" role="img" aria-labelledby="title desc">
+  <title id="title">Trained networks vs alpha-beta search</title>
+  <desc id="desc">400 games per network against the alpha-beta search, on the same deals. Network v1 won 34, drew 20 and lost 346; Network v2 won 108, drew 18 and lost 274.</desc>
+  <rect x="0.5" y="0.5" width="759" height="211" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="24" y="38" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#1f2328">Trained networks vs alpha-beta search</text>
+  <text x="24" y="62" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#59636e">400 games per network against the alpha-beta search, on the same deals</text>
+  <text x="24" y="102" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f2328">Network v1</text>
+  <rect x="174.0" y="82" width="375.4" height="30" fill="#2f6fd6"/><rect x="549.4" y="82" width="21.7" height="30" fill="#a8adb4"/><rect x="571.1" y="82" width="36.9" height="30" fill="#e8862a"/>
+  <text x="618" y="102" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328">won 34, drew 20</text>
+  <text x="24" y="144" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f2328">Network v2</text>
+  <rect x="174.0" y="124" width="297.3" height="30" fill="#2f6fd6"/><rect x="471.3" y="124" width="19.5" height="30" fill="#a8adb4"/><rect x="490.8" y="124" width="117.2" height="30" fill="#e8862a"/>
+  <text x="618" y="144" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328">won 108, drew 18</text>
+  <rect x="174" y="179" width="13" height="13" rx="2" fill="#2f6fd6"/>
+  <text x="193" y="190" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#59636e">Alpha-beta search won</text>
+  <rect x="370.20000000000005" y="179" width="13" height="13" rx="2" fill="#a8adb4"/>
+  <text x="389.20000000000005" y="190" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#59636e">Draw</text>
+  <rect x="444.00000000000006" y="179" width="13" height="13" rx="2" fill="#e8862a"/>
+  <text x="463.00000000000006" y="190" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#59636e">Network won</text>
 </svg>

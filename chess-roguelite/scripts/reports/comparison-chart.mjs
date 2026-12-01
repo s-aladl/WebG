@@ -21,15 +21,19 @@ const rows = values.match.map(entry => {
   const split = entry.indexOf('=')
   if (split < 1) throw new Error(`Expected Label=report.json, got ${entry}`)
   const report = JSON.parse(readFileSync(entry.slice(split + 1), 'utf8'))
-  const games = report.wins + report.draws + report.losses
+  // Games stopped at the turn cap count as draws, as they do in the score.
+  const draws = report.draws + (report.truncations ?? 0)
+  const games = report.wins + draws + report.losses
   if (!games) throw new Error(`${entry} has no finished games.`)
   // The report is from the network's side: its losses are the alpha-beta search's wins.
-  return { label: entry.slice(0, split), network: report.wins, draws: report.draws, alphaBeta: report.losses, games }
+  return { label: entry.slice(0, split), network: report.wins, draws, alphaBeta: report.losses, games }
 })
 const games = rows[0].games
 if (rows.some(row => row.games !== games)) throw new Error('Every network must play the same number of games.')
 
-const WIDTH = 720, LEFT = 24, LABEL = 172, BAR_X = LEFT + LABEL, NUMBERS = 128, BAR = WIDTH - LEFT - BAR_X - NUMBERS
+// The label column grows with the longest label (about 7.6 px per character of 14 px bold text).
+const LABEL = Math.max(150, Math.ceil(Math.max(...rows.map(row => row.label.length)) * 7.6) + 20)
+const WIDTH = 760, LEFT = 24, BAR_X = LEFT + LABEL, NUMBERS = 128, BAR = WIDTH - LEFT - BAR_X - NUMBERS
 const TOP = 82, ROW = 30, GAP = 12
 const COLOURS = { alphaBeta: '#2f6fd6', draws: '#a8adb4', network: '#e8862a', ink: '#1f2328', muted: '#59636e' }
 const FONT = 'font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif"'

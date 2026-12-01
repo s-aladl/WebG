@@ -1,0 +1,9 @@
+{
+  "description": "The network-vs-alpha-beta comparison at roughly equal thinking time: one trained network ($champion) searching with ISMCTS at 256 simulations (instead of 128) over 8 sampled worlds, ignoring the opponent's cards inside its tree, against the alpha-beta search at 600 nodes. Same 200 held-out deals, each played twice with colours swapped, 200-turn cap, no exploration noise.",
+  "pairs": 200,
+  "seed": "exp-v1",
+  "maxTurns": 200,
+  "matches": [
+    {"id": "network-vs-alpha-beta", "seed": "C-vs-alpha-beta", "label": "Network (256 simulations) vs alpha-beta search", "focal": "mcts:sims=256,worlds=8,belief=none", "focalNetwork": "$champion", "opponent": "search:nodes=600"}
+  ]
+}
