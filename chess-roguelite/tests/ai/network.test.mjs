@@ -69,7 +69,7 @@ test('compact action records expand to exactly the 39 action features', () => {
   assert.throws(() => compactAction({ id: 'x', kind: 'fly' }, 'w'), /Unknown action kind/)
 })
 
-for (const name of ['network-v1', 'network-v2']) {
+for (const name of ['network-v1', 'network-v2', 'network-v3']) {
   test(`${name} in models/ loads with the expected schema and its ISMCTS agent plays a legal action`, async () => {
     const { createAgent } = await import('../../src/ai/match.ts')
     const { parsePrior } = await import('../../src/ai/network/mcts/beliefPrior.ts')

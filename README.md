@@ -57,11 +57,11 @@ Gamble on a pawn: destroyed 60%, queen 5%, knight, bishop or rook 35%. On a knig
 Both AIs play from a player's private view: hidden cards, hidden effects and future random draws stay hidden. Both apply every action through the same rules engine as the browser.
 
 - **Alpha-beta AI** (`src/ai/alpha-beta/`). Negamax with quiescence over an optimistic visible world. It is the strongest AI so far and the only one in the game: Computer mode plays it at 600 nodes.
-- **Network AI** (`src/ai/network/`). A policy/value network (467,714 parameters) guides Information Set Monte Carlo Tree Search (ISMCTS), trained by AlphaZero-style self-play reinforcement learning. It is not in the game for now; the training and evaluation scripts use it, and every trained network is kept.
+- **Network AI** (`src/ai/network/`). A policy/value network (467,714 parameters) guides Information Set Monte Carlo Tree Search (ISMCTS), trained by imitating the alpha-beta search and by AlphaZero-style self-play reinforcement learning. It is not in the game for now; the training and evaluation scripts use it, and every trained network is kept.
 
-<img alt="Trained networks vs alpha-beta search, 400 games each: network v1 won 34, drew 20 and lost 346; network v2 won 108, drew 18 and lost 274." src="chess-roguelite/docs/images/network-vs-alpha-beta.svg">
+<img alt="Trained networks vs alpha-beta search, 400 games each: network v1 won 34, drew 20 and lost 346; network v2 won 108, drew 18 and lost 274; network v3 won 151, drew 15 and lost 234; network v3 with 256 simulations won 199, drew 8 and lost 193." src="chess-roguelite/docs/images/network-vs-alpha-beta.svg">
 
-The trained network works, but it is not yet a match for the alpha-beta search, which is why the game uses the alpha-beta search. The [AI guide](chess-roguelite/docs/ai.md) explains both AIs and how the network is trained.
+Each network version is stronger than the last. Network v3, the latest, comes close to the alpha-beta search when both get the same thinking time, but it is still slightly behind, so the game uses the alpha-beta search. The [AI guide](chess-roguelite/docs/ai.md) explains both AIs, how the network is trained and what changed from v1 to v3.
 
 ## Repository layout
 
@@ -80,7 +80,7 @@ chess-roguelite/
     online/             rooms, the per-player view protocol, rate limiting, the browser client
     ui/                 React screens and components: setup/, match/, board/, online/
   server/               online-server.mjs: the game server for Online mode
-  models/               trained network files kept in Git (network v1, network v2, belief prior)
+  models/               trained network files kept in Git (networks v1 to v3, belief prior)
   scripts/              Node command-line tools (run through npm scripts)
     training/           self-play, promotion gate, teacher games, belief prior, Python launcher
     evaluation/         arena, benchmark pool, experiment plans, tactics suite, ratings

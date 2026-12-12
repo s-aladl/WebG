@@ -1,0 +1,12 @@
+{
+  "description": "How the network ($champion) and the alpha-beta search scale with thinking time. The network searches with ISMCTS over 8 sampled worlds, ignoring the opponent's cards inside its tree. 200 held-out deals per match, each played twice with colours swapped, 200-turn cap, no exploration noise. Matches seeded with C-vs-alpha-beta use the same deals as network-vs-alpha-beta.json; new-deals uses 200 other deals.",
+  "pairs": 200,
+  "seed": "exp-v1",
+  "maxTurns": 200,
+  "matches": [
+    {"id": "sims-512", "seed": "C-vs-alpha-beta", "label": "Network at 512 simulations vs alpha-beta at 600 nodes", "focal": "mcts:sims=512,worlds=8,belief=none", "focalNetwork": "$champion", "opponent": "search:nodes=600"},
+    {"id": "sims-256-new-deals", "seed": "new-deals", "label": "Network at 256 simulations vs alpha-beta at 600 nodes, on other deals", "focal": "mcts:sims=256,worlds=8,belief=none", "focalNetwork": "$champion", "opponent": "search:nodes=600"},
+    {"id": "sims-512-vs-nodes-1200", "seed": "C-vs-alpha-beta", "label": "Network at 512 simulations vs alpha-beta at 1200 nodes", "focal": "mcts:sims=512,worlds=8,belief=none", "focalNetwork": "$champion", "opponent": "search:nodes=1200"},
+    {"id": "nodes-1200-vs-nodes-600", "seed": "C-vs-alpha-beta", "label": "Alpha-beta at 1200 nodes vs alpha-beta at 600 nodes", "focal": "search:nodes=1200", "opponent": "search:nodes=600"}
+  ]
+}

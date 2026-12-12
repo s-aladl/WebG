@@ -6,7 +6,7 @@ Wildcard Chess has two AIs. Both play only from what their player can see: hidde
 | --- | --- | --- |
 | How it chooses | Looks a few moves ahead and scores positions with a hand-written evaluation | A trained network suggests moves and judges positions; a tree search over possible hidden cards refines its choice |
 | Opponent's hidden cards | Ignores them | Guesses them or ignores them, depending on a setting ([below](#the-opponents-cards)) |
-| How it got good | Written by hand | Trained by playing against itself |
+| How it got good | Written by hand | Trained by imitating the alpha-beta search and playing against itself |
 | Code | `src/ai/alpha-beta/` | `src/ai/network/` |
 | In the game | Yes: Computer mode | No: training and evaluation only |
 
@@ -63,7 +63,7 @@ A setting decides how the search treats the opponent's cards. The network always
 | `hand` | Guessed | Ignored | Yes |
 | `none` | Ignored | Ignored | No: it plans as if the opponent only makes chess moves, like the alpha-beta search |
 
-Network v1 trained with `full`. Network v2 trains with `none`, which played stronger at 128 simulations: guessing the opponent's cards spreads a small search over many card plays the opponent may never make.
+Network v1 trained with `full`. Networks v2 and v3 train with `none`, which played stronger at 128 simulations: guessing the opponent's cards spreads a small search over many card plays the opponent may never make.
 
 | File | Role |
 | --- | --- |
@@ -89,15 +89,42 @@ Each iteration:
 2. **Learn.** The network trains on the most recent 250,000 decisions to predict two things: the moves the search chose, and who eventually won. Only wins, draws and losses are rewarded; captures and card use are not.
 3. **Promotion match.** The new candidate plays the champion on the same deals with colours swapped. It becomes the champion only if it is clearly stronger (a sequential test that needs about a 55% score).
 
-### Network v1 and network v2
+### From network v1 to network v3
 
-| | Network v1 | Network v2 |
-| --- | --- | --- |
-| Starting point | A network pretrained with PPO, a reinforcement-learning method | Network v1, further trained to imitate the alpha-beta search's moves |
-| Opponent's cards during training | Guessed (`full`) | Ignored (`none`) |
-| File | `models/network-v1.wcnet` | `models/network-v2.wcnet` |
+Each version starts from the one before it. The scores are against the alpha-beta search, from the same 400 games for every network, all searching with 128 simulations ([Results](#results)). A score of 0.5 would be even.
 
-Both use the same network design, the same 128-simulation search and the same training settings.
+```text
+                                                     score   Elo vs alpha-beta
+ Network pretrained with PPO
+    │  self-play: 5 iterations, 2,500 games,
+    │  guessing the opponent's cards
+    ▼
+ Network v1 ........................................  0.11    −363
+    │  imitate the alpha-beta search: 320 games       0.24    −199
+    │  self-play: 10 iterations, 5,000 games,
+    │  ignoring the opponent's cards                  0.29    −153
+    ▼
+ Network v2 ........................................  0.29    −153    (+210)
+    │  imitate the alpha-beta search: 3,320 games     0.32    −134
+    │  self-play with the changes below:
+    │  3 iterations, 1,500 games                      0.40     −73
+    ▼
+ Network v3 ........................................  0.40     −73     (+80)
+```
+
+What made the difference:
+
+- **v1 to v2, +210 Elo.** Imitating the alpha-beta search's moves gave most of it (+164). Ten self-play iterations added about 45 more, within the measurement's margin.
+- **v2 to v3, +80 Elo.** Ten times more imitation added little (+19, within the margin). One self-play iteration with the changes below added +61: the first self-play gain that clearly shows against the alpha-beta search. The next two candidates lost their promotion matches, so training stopped there.
+
+Network v3's training changes:
+
+- **The alpha-beta games stay in training.** A quarter of every training batch comes from the imitated games, so self-play cannot drift away from what beats the alpha-beta search.
+- **Steadier win/loss targets.** The network learns to predict half the game result plus half the search's own estimate of the position, which is less noisy than the result alone.
+- **Deeper searches for the training targets.** Half of the self-play decisions search with 256 simulations and are recorded; the rest play quickly with 64 and are not.
+- **Measured as it trains.** Every candidate plays the alpha-beta search, and training stops after two promotion matches in a row are lost.
+
+All three use the same network design (467,714 parameters). The files are `models/network-v1.wcnet`, `models/network-v2.wcnet` and `models/network-v3.wcnet`.
 
 ### Running it
 
@@ -112,30 +139,46 @@ npm run ai:dashboard -- --run training-runs/my-run --output training-runs/my-run
 
 Use `.venv/bin/python` on macOS and Linux. Runs are written to `training-runs/`, which is not part of the repository. On a laptop CPU one iteration takes about an hour, almost all of it self-play.
 
-| Setting | Value |
-| --- | --- |
-| Self-play games per iteration | 500 |
-| Simulations per decision | 128, over 8 sampled worlds |
-| Training per iteration | 1,000 AdamW steps of 256 decisions (learning rate 3·10⁻⁴) |
-| Replay buffer | The latest 250,000 decisions |
-| Promotion | Sequential test, 100 to 800 games, about 55% needed |
+| Setting | Networks v1 and v2 | Network v3 |
+| --- | --- | --- |
+| Self-play games per iteration | 500 | 500 |
+| Simulations per decision | 128, over 8 sampled worlds | 256 for half the decisions (recorded), 64 for the rest |
+| Training per iteration | 1,000 AdamW steps of 256 decisions (learning rate 3·10⁻⁴) | 700 steps of 256 decisions, a quarter of them from alpha-beta games |
+| Win/loss target | The game result | Half the game result, half the search's estimate |
+| Replay buffer | The latest 250,000 decisions | The same |
+| Promotion | Sequential test, 100 to 800 games, about 55% needed | The same; training stops after two lost promotion matches in a row |
+
+Network v3 was made like this (it also imitated the 320 games network v2 learned from):
+
+```sh
+npm run ai:teacher -- --games 3000 --random-turns 2 --seed teacher-v3 --output training-runs/distill/teacher-ab600-v3
+cd training
+../.venv/Scripts/python -m alphazero.distill --init ../models/network-v2.wcnet --shards ../training-runs/distill/teacher-ab600-v3 --steps 8000 --check-every 500 --threads 8 --output ../training-runs/distill/distilled-v3.wcnet
+cd ..
+npm run ai:loop -- --run ../training-runs/az-v3 --iterations 5 --set init_network=training-runs/distill/distilled-v3.wcnet --set belief=none --set simulations=256 --set full_search=0.5 --set fast_sims=64 --set steps=700 --set value_mix=0.5 --set anchor_shards=training-runs/distill/teacher-ab600-v3 --set anchor_fraction=0.25 --set benchmark_candidates=1 --set benchmark_previous=0 --set benchmark_opponents=alpha-beta --set benchmark_pairs=50 --set benchmark_simulations=128 --set stop_after_rejections=2
+```
 
 ## Results
 
-<img alt="Trained networks vs alpha-beta search, 400 games each: network v1 won 34, drew 20 and lost 346; network v2 won 108, drew 18 and lost 274." src="images/network-vs-alpha-beta.svg">
+<img alt="Trained networks vs alpha-beta search, 400 games each: network v1 won 34, drew 20 and lost 346; network v2 won 108, drew 18 and lost 274; network v3 won 151, drew 15 and lost 234; network v3 with 256 simulations won 199, drew 8 and lost 193." src="images/network-vs-alpha-beta.svg">
 
-Each network played the alpha-beta search 400 times: 200 deals, each played twice with colours swapped, without the random exploration used in training. Both searched with 128 simulations and the `none` setting. Games still going at the 200-turn cap count as draws. The score counts a win as 1 and a draw as ½.
+Each network played the alpha-beta search at 600 nodes, as in Computer mode, 400 times: 200 deals, each played twice with colours swapped, without the random exploration used in training. All searched with the `none` setting. Games still going at the 200-turn cap count as draws. The score counts a win as 1 and a draw as ½. Each Elo figure is accurate to within about 30 to 50 Elo (95% interval).
 
-| Network | Score | Elo vs alpha-beta (95% interval) |
+| Network | 128 simulations | 256 simulations |
 | --- | --- | --- |
-| Network v1 | 0.11 | −363 (−418 to −314) |
-| Network v2 | 0.29 | −153 (−187 to −125) |
+| Network v1 | 0.11 (−363 Elo) | not measured |
+| Network v2 | 0.29 (−153 Elo) | 0.38 (−83 Elo) |
+| Network v3 | 0.40 (−73 Elo) | 0.51 (+5 Elo); 0.46 (−25 Elo) on 200 other deals |
 
-Network v2 is about 210 Elo stronger than v1. Most of that comes from imitating the alpha-beta search; self-play added little on top. Given 256 simulations, about the alpha-beta search's own time per move, v2 scores 0.38 (−83 Elo). The alpha-beta search is still the stronger player, so it plays in Computer mode.
+- **Network v3 comes close to the alpha-beta search at equal thinking time.** With 256 simulations it takes about as long per move as the alpha-beta search, and over both sets of deals (800 games) it scores 0.49, about −10 Elo.
+- **More search no longer helps the network.** Network v3 with 512 simulations scores 0.49, no better than with 256. The alpha-beta search keeps improving with more time: at 1,200 nodes it beats its 600-node self 0.55 to 0.45 (+34 Elo), and network v3 with 512 simulations 0.56 to 0.44 (+41 Elo).
+- The alpha-beta search is still slightly stronger, so it plays in Computer mode.
 
 To replay the same games with any network and redraw the chart:
 
 ```sh
-npm run ai:experiments -- --plan scripts/evaluation/plans/network-vs-alpha-beta.json --champion models/network-v2.wcnet --output training-runs/experiments/check-v2
-node scripts/reports/comparison-chart.mjs --match "Network v2=training-runs/experiments/check-v2/network-vs-alpha-beta.json"
+npm run ai:experiments -- --plan scripts/evaluation/plans/network-vs-alpha-beta.json --champion models/network-v3.wcnet --output training-runs/experiments/check-v3
+npm run ai:experiments -- --plan scripts/evaluation/plans/network-vs-alpha-beta-256.json --champion models/network-v3.wcnet --output training-runs/experiments/check-v3-256
+npm run ai:experiments -- --plan scripts/evaluation/plans/network-scaling.json --champion models/network-v3.wcnet --output training-runs/experiments/check-v3-scaling
+node scripts/reports/comparison-chart.mjs --match "Network v3=training-runs/experiments/check-v3/network-vs-alpha-beta.json"
 ```
